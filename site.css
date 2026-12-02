@@ -78,3 +78,44 @@ details.pos summary b{display:block;font-family:var(--display);font-size:1.05rem
 details.pos summary .zh{display:block}
 details.pos[open] summary{border-bottom:1px solid var(--line)}
 details.pos .clips{padding:14px 16px 4px}
+
+/* Computer and TV (2 Dec 2026): video beside the steps, full screen with the buttons, larger on big screens */
+.lesson-body{display:flex;flex-direction:column}
+.lesson-text{min-width:0}
+.keys{max-width:60ch;margin:-6px 0 14px;font-size:.85rem;color:var(--hero-soft)}
+.keys kbd{font:600 .78rem/1 var(--text);padding:3px 6px;border-radius:5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:var(--hero-fg)}
+@media (min-width:1100px){
+  .in{max-width:1240px}
+  .lesson-body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+  .lesson-body .clips{margin-bottom:0}
+  .lesson-text .lbl:first-child{margin-top:0}
+  .what,.note{max-width:75ch}
+  #form32 .form-head .clips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  details.pos .clips{max-width:960px}
+}
+@media (min-width:1500px){body{zoom:1.2}}
+@media (min-width:2200px){body{zoom:1.6}}
+.clip:fullscreen{box-sizing:border-box;width:100vw;height:100vh;padding:14px 24px 18px;background:#000;color:#fff;display:flex;flex-direction:column}
+.clip:fullscreen .clip-label{font-size:1.15rem;color:#fff}
+.clip:fullscreen .clip-label span:last-child{color:#bbb}
+.clip:fullscreen .screen{flex:1;aspect-ratio:auto;border-radius:0}
+.clip:fullscreen .ctrl{justify-content:center;gap:10px;margin-top:14px}
+.clip:fullscreen .ctrl button{font-size:1.15rem;min-height:56px;padding:0 22px;background:#1c1c1c;color:#fff;border-color:#444}
+.clip:fullscreen .ctrl button[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.clip:fullscreen .ctrl a{display:none}
+.clip:-webkit-full-screen{box-sizing:border-box;width:100vw;height:100vh;padding:14px 24px 18px;background:#000;color:#fff;display:flex;flex-direction:column}
+.clip:-webkit-full-screen .screen{flex:1;aspect-ratio:auto;border-radius:0}
+.clip:-webkit-full-screen .ctrl{justify-content:center;gap:10px;margin-top:14px}
+.clip:-webkit-full-screen .ctrl button{font-size:1.15rem;min-height:56px;padding:0 22px;background:#1c1c1c;color:#fff;border-color:#444}
+.clip:-webkit-full-screen .ctrl button[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.clip:-webkit-full-screen .ctrl a{display:none}
+.clip.big{position:fixed;inset:0;z-index:100;box-sizing:border-box;padding:max(14px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));background:#000;color:#fff;display:flex;flex-direction:column}
+.clip.big .clip-label{font-size:1.15rem;color:#fff}
+.clip.big .clip-label span:last-child{color:#bbb}
+.clip.big .screen{flex:1;aspect-ratio:auto;border-radius:0}
+.clip.big .ctrl{justify-content:center;gap:10px;margin-top:14px}
+.clip.big .ctrl button{font-size:1.15rem;min-height:56px;padding:0 22px;background:#1c1c1c;color:#fff;border-color:#444}
+.clip.big .ctrl button[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.clip.big .ctrl a{display:none}
+html.has-big{overflow:hidden}
+.ctrl button[data-act="full"][aria-pressed="true"]{background:var(--fg);color:var(--bg)}

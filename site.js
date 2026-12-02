@@ -8,6 +8,24 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const rich=s=>esc(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>');
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 
+// Full screen keeps our buttons: the whole clip (video + controls) goes full screen.
+// Where the browser refuses (iPhone, some TV and in-app browsers), the clip fills the window instead.
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||document.querySelector('.clip.big');
+function setBig(clip,on){clip.classList.toggle('big',on);document.documentElement.classList.toggle('has-big',on);fullLabel();}
+function fullLabel(){document.querySelectorAll('.clip [data-act="full"]').forEach(b=>{const c=b.closest('.clip'),on=c===(document.fullscreenElement||document.webkitFullscreenElement)||c.classList.contains('big');b.textContent=on?'Exit full screen':'Full screen';b.setAttribute('aria-pressed',String(on));});}
+function onFs(){if(document.fullscreenElement||document.webkitFullscreenElement)document.querySelectorAll('.clip.big').forEach(c=>setBig(c,false));fullLabel();}
+document.addEventListener('fullscreenchange',onFs);document.addEventListener('webkitfullscreenchange',onFs);
+function toggleFull(clip){
+  const real=document.fullscreenElement||document.webkitFullscreenElement;
+  if(real){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  if(clip.classList.contains('big')){setBig(clip,false);return;}
+  const f=clip.requestFullscreen||clip.webkitRequestFullscreen;
+  if(!f){setBig(clip,true);return;}
+  const isReal=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  try{const r=f.call(clip);if(r&&r.catch)r.catch(()=>{if(!isReal())setBig(clip,true);});}catch(e){setBig(clip,true);return;}
+  setTimeout(()=>{if(!isReal()&&!clip.classList.contains('big'))setBig(clip,true);},900); // some browsers ignore the request silently
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=document.querySelector('.clip.big');if(b)setBig(b,false);}});
 function clipHtml(v,li,vi){
   const [id,st,label,dur,end]=v;
   const yt='https://www.youtube.com/watch?v='+encodeURIComponent(id)+'&t='+st+'s';
@@ -19,6 +37,7 @@ function clipHtml(v,li,vi){
       ['1','0.75','0.5'].map(r=>'<button type="button" data-rate="'+r+'" aria-pressed="'+(r==='1')+'" disabled>'+r+'x</button>').join('')+
     '</span><button type="button" data-act="loop" aria-pressed="false" disabled>Loop</button>'+
     '<button type="button" data-act="replay" disabled>Replay</button>'+
+    '<button type="button" data-act="full" aria-pressed="false" disabled>Full screen</button>'+
     '<a href="'+yt+'" target="_blank" rel="noopener">Open on YouTube</a></div></div>';
 }
 
@@ -32,12 +51,12 @@ function render(){
         (l.zh?'<span class="zh">'+esc(l.zh)+'</span>':'')+'<span class="wk">'+wk+'</span></div>'+
       '<p class="what">'+rich(l.what)+'</p>'+
       (l.grip?'<p class="note"><b>Grip.</b> '+rich(l.grip)+'</p>':'')+
-      '<div class="clips">'+(l.vids||[]).map((v,vi)=>clipHtml(v,i,vi)).join('')+'</div>'+
+      '<div class="lesson-body"><div class="clips">'+(l.vids||[]).map((v,vi)=>clipHtml(v,i,vi)).join('')+'</div><div class="lesson-text">'+
       (l.steps&&l.steps.length?'<p class="lbl">Steps</p><ol class="steps">'+l.steps.map(s=>'<li>'+rich(s)+'</li>').join('')+'</ol>':'')+
       (l.sides?'<p class="note"><b>Sides.</b> '+rich(l.sides)+'</p>':'')+
       (l.watch&&l.watch.length?'<p class="lbl">Watch out for</p><ul class="watch">'+l.watch.map(s=>'<li>'+rich(s)+'</li>').join('')+'</ul>':'')+
       (l.practice?'<p class="note"><b>Practice.</b> '+rich(l.practice)+'</p>':'')+
-    '</section>';
+    '</div></div></section>';
   }).join('');
 }
 
@@ -64,7 +83,9 @@ function restart(o){
   try{o.p.loadVideoById({videoId:o.id,startSeconds:o.st,endSeconds:o.end});}catch(e){}
 }
 
+let active=null;
 async function start(clip){
+  active=clip;
   const l=L[+clip.dataset.l],v=l&&l.vids[+clip.dataset.v];if(!v)return;
   const [id,st,,,end]=v;
   const screen=clip.querySelector('.screen');
@@ -92,6 +113,8 @@ document.addEventListener('click',e=>{
   if(poster){start(poster.closest('.clip'));return;}
   const b=e.target.closest('.ctrl button');if(!b||b.disabled)return;
   const clip=b.closest('.clip'),o=players.get(clip);if(!o||!o.p)return;
+  active=clip;
+  if(b.dataset.act==='full'){toggleFull(clip);return;}
   if(b.dataset.rate){
     o.rate=+b.dataset.rate;
     try{o.p.setPlaybackRate(o.rate);}catch(_){}
@@ -103,6 +126,25 @@ document.addEventListener('click',e=>{
   }
 });
 
+// keys for computer and TV: Space play/pause, R replay, L loop, 1 2 3 speed, F full screen
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const tg=e.target; if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;
+  const k=e.key.toLowerCase(); if(!/^( |k|r|l|f|1|2|3)$/.test(k))return;
+  const clip=active||fsEl(); if(!clip)return;
+  const o=players.get(clip);
+  if(k===' '||k==='k'){
+    if(tg&&tg.closest&&tg.closest('button')&&k===' ')return; // let Space press a focused button
+    e.preventDefault();
+    if(!o||!o.p){start(clip);return;}
+    try{o.p.getPlayerState()===1?o.p.pauseVideo():o.p.playVideo();}catch(_){}
+    return;
+  }
+  if(k==='f'){e.preventDefault();toggleFull(clip);return;}
+  if(!o||!o.p)return;
+  const sel=k==='r'?'[data-act="replay"]':k==='l'?'[data-act="loop"]':'[data-rate="'+({'1':'1','2':'0.75','3':'0.5'}[k])+'"]';
+  const btn=clip.querySelector(sel); if(btn&&!btn.disabled){e.preventDefault();btn.click();}
+});
 function renderForm(){
   const F=window.SWORD_FORM_VIDS, box=$('#form32'); if(!F||!box) return;
   const parts=F.parts||[];
@@ -124,5 +166,6 @@ function renderForm(){
 }
 render();
 renderForm();
+try{if(matchMedia('(hover:hover) and (pointer:fine)').matches||innerWidth>=1100){const k=document.getElementById('keys');if(k)k.hidden=false;}}catch(e){}
 if(location.hash){const id=decodeURIComponent(location.hash.slice(1)),t=document.getElementById(id);if(t){if(t.tagName==='DETAILS')t.open=true;t.scrollIntoView();}}
 })();
